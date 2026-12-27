@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { getCloudinaryConfiguration, isLocalAdminRequest } from "@/lib/admin-local";
+import { isAdminRequest } from "@/lib/admin-auth";
+import { getCloudinaryConfiguration } from "@/lib/admin-local";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,13 +8,13 @@ export const dynamic = "force-dynamic";
 const folder = "sree-aditya-jyothishalayam/recent-updates";
 
 export async function GET(request: Request) {
-  if (!isLocalAdminRequest(request)) return Response.json({ error: "Open the owner publishing desk on this computer." }, { status: 403 });
+  if (!isAdminRequest(request)) return Response.json({ error: "Sign in to the owner publishing desk." }, { status: 403 });
   const configuration = getCloudinaryConfiguration();
   return Response.json({ configured: Boolean(configuration), cloudName: configuration?.cloudName });
 }
 
 export async function POST(request: Request) {
-  if (!isLocalAdminRequest(request)) return Response.json({ error: "Open the owner publishing desk on this computer." }, { status: 403 });
+  if (!isAdminRequest(request)) return Response.json({ error: "Sign in to the owner publishing desk." }, { status: 403 });
   const configuration = getCloudinaryConfiguration();
   if (!configuration) return Response.json({ error: "Cloudinary is not configured. Add its cloud name, API key and API secret to .env.local, then restart the local website." }, { status: 503 });
 

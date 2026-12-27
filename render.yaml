@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: sree-aditya-jyothishalayam-admin
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/admin/session
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: GITHUB_REPOSITORY
+        value: Pasupuleti-Mognesh/sree-aditya-jyothishalayam
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_SESSION_SECRET
+        sync: false
+      - key: GITHUB_CONTENTS_TOKEN
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

@@ -10,7 +10,7 @@ export type PublishedUpdate = {
   media?: string;
 };
 
-function isPublishedUpdate(entry: unknown): entry is PublishedUpdate {
+export function isPublishedUpdate(entry: unknown): entry is PublishedUpdate {
   if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
   const record = entry as Record<string, unknown>;
   return typeof record.id === "string" && typeof record.title === "string" &&

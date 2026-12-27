@@ -52,19 +52,19 @@ The profile photo can be selected in `/admin`; it stays in the browser and is li
 
 The Gallery includes the supplied achievement photos. Recent Updates supports public text, image and video posts. The latest published item also appears from the top-right bell button; the preview closes after six seconds or when the close button is pressed. The homepage includes D.S.N. Murthy’s supplied portrait, and the cursor effect is limited to devices with a fine pointer.
 
-The `/admin` page is a **local owner publishing desk**, not a public login. Run the site on the project computer and open the local URL printed by `npm run dev` with `/admin` added (for example, `http://localhost:3102/admin`). Text posts can publish without Cloudinary. For media posts, Cloudinary stores the actual image or video; the post title, text and Cloudinary URL are saved in `data/published-updates.json`.
+The `/admin` page supports local publishing and a hosted, password-protected owner dashboard. Local development on this computer automatically allows `/admin` at localhost. For hosted use, deploy the Node service described in `render.yaml`; the public website can remain on GitHub Pages. The hosted dashboard signs in with a private owner password, uploads media to Cloudinary, and uses a repository-scoped GitHub token to update `data/published-updates.json`. GitHub Pages then rebuilds the public site. No database is used for posts.
 
 To enable media uploads:
 
-1. Create or sign in to the Cloudinary account and copy its cloud name, API key and API secret from the account dashboard.
-2. In PowerShell at the project folder, run `Copy-Item .env.example .env.local` if `.env.local` does not already exist.
-3. Fill `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in `.env.local`. Keep the API secret only in that local file; it is ignored by Git and must never use a `NEXT_PUBLIC_` name.
-4. Restart `npm run dev`, open `/admin`, and check that the page reports the Cloudinary cloud as connected.
-5. Publish a post. The local server signs the upload; the browser uploads the file directly to Cloudinary. The owner page then commits only `data/published-updates.json` and pushes `main`; the existing GitHub Pages workflow rebuilds the public site.
+1. For local publishing, keep `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` in `.env.local`. For hosted publishing, set these as private environment variables on the Render service instead.
+2. Set a strong `ADMIN_PASSWORD` (at least 16 characters) and an `ADMIN_SESSION_SECRET` (at least 32 characters) in Render's private environment settings. The session cookie is HTTP-only, same-site and expires after 12 hours.
+3. Create a fine-grained GitHub token restricted to this repository with Contents read/write permission. Set it as `GITHUB_CONTENTS_TOKEN`; do not commit it or paste it into chat. Set `GITHUB_REPOSITORY` to `Pasupuleti-Mognesh/sree-aditya-jyothishalayam`.
+4. Create the Render service from `render.yaml` and enter secret values only in Render's environment form. After deployment, open its `/admin` URL and sign in. Share that URL and the password with the admin through a private channel.
+5. The hosted API reads the current post manifest from GitHub and writes each new post via the GitHub Contents API. Media uploads are signed server-side and sent directly from the browser to Cloudinary.
 
 Cloudinary is media storage, not a database. Its Free plan currently lists 25 credits per rolling 30 days shared across usage, with a maximum upload size of 10 MB per image and 100 MB per video. Credits are not 25 GB of storage. Check the current [Cloudinary plan details](https://cloudinary.com/pricing) before relying on a limit because plans can change. Supported uploads here are JPG, PNG and WebP images plus MP4 and WebM videos.
 
-The admin form and its signing/publishing API are excluded from the GitHub Pages build and only accept localhost requests while Next.js is in development. This is suitable for the owner publishing from the project computer, but it is not authenticated and is not a remotely accessible admin panel. Public visitors cannot publish. If the owner later needs to post from another device, move the publishing endpoint to a secured hosted service with real authentication and authorization. Cloudinary media URLs and the public post manifest are visible to visitors, as expected for public posts.
+The GitHub Pages build excludes `/admin` and every admin API route. The separate hosted dashboard is protected by the owner password; the static public site never receives the GitHub token or Cloudinary API secret. Render's Free web service sleeps after 15 minutes without traffic and can take about a minute to wake; its filesystem is temporary, so posts are stored in GitHub and media in Cloudinary. Cloudinary media URLs and the public post manifest are visible to visitors, as expected for public posts.
 # GitHub Pages
 
 The `Publish website to GitHub Pages` workflow builds the public pages and publishes them from `main`. In repository Settings → Pages, select GitHub Actions as the source. The static build excludes the local editor, APIs, account and admin pages.

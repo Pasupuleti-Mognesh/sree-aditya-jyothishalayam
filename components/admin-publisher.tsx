@@ -2,17 +2,71 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
+type AdminSessionResponse = { authenticated?: boolean; loginConfigured?: boolean; error?: string };
+
 export function AdminPublisher() {
-  const [cloudStatus, setCloudStatus] = useState("Checking local Cloudinary settings…");
+  const [authState, setAuthState] = useState<"checking" | "anonymous" | "authenticated">("checking");
+  const [loginConfigured, setLoginConfigured] = useState(false);
+  const [password, setPassword] = useState("");
+  const [loginMessage, setLoginMessage] = useState("");
+  const [cloudStatus, setCloudStatus] = useState("Checking Cloudinary server settings…");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetch("/api/admin/cloudinary-signature", { method: "GET" }).then(async response => {
-      const result = await response.json();
-      setCloudStatus(response.ok && result.configured ? `Connected to Cloudinary cloud “${result.cloudName}”.` : "Cloudinary setup is needed for photo and video uploads. Text posts are available now.");
-    }).catch(() => setCloudStatus("Cloudinary setup is needed for photo and video uploads. Text posts are available now."));
+    let cancelled = false;
+    fetch("/api/admin/session", { cache: "no-store" }).then(async response => {
+      const result = await response.json() as AdminSessionResponse;
+      if (cancelled) return;
+      setLoginConfigured(Boolean(result.loginConfigured));
+      setAuthState(result.authenticated ? "authenticated" : "anonymous");
+    }).catch(() => {
+      if (!cancelled) {
+        setAuthState("anonymous");
+        setLoginMessage("Could not check the admin session. Refresh this page and try again.");
+      }
+    });
+    return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (authState !== "authenticated") return;
+    let cancelled = false;
+    fetch("/api/admin/cloudinary-signature", { method: "GET", cache: "no-store" }).then(async response => {
+      const result = await response.json() as { configured?: boolean; cloudName?: string };
+      if (!cancelled) setCloudStatus(response.ok && result.configured ? `Connected to Cloudinary cloud “${result.cloudName}”.` : "Cloudinary setup is needed for photo and video uploads. Text posts are available now.");
+    }).catch(() => {
+      if (!cancelled) setCloudStatus("Cloudinary setup is needed for photo and video uploads. Text posts are available now.");
+    });
+    return () => { cancelled = true; };
+  }, [authState]);
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setLoginMessage("");
+    try {
+      const response = await fetch("/api/admin/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const result = await response.json() as AdminSessionResponse;
+      if (!response.ok) throw new Error(result.error || "Could not sign in.");
+      setPassword("");
+      setAuthState("authenticated");
+    } catch (error) {
+      setLoginMessage(error instanceof Error ? error.message : "Could not sign in.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signOut() {
+    await fetch("/api/admin/session", { method: "DELETE" }).catch(() => undefined);
+    setAuthState("anonymous");
+    setLoginMessage("Signed out.");
+  }
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,7 +92,7 @@ export function AdminPublisher() {
         if (media.size > limit) throw new Error(`This Cloudinary free-plan ${kind} limit is ${kind === "image" ? "10 MB" : "100 MB"}.`);
         const signedResponse = await fetch("/api/admin/cloudinary-signature", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind }) });
         const signed = await signedResponse.json();
-        if (!signedResponse.ok) throw new Error(signed.error || "Cloudinary is not configured on this computer yet.");
+        if (!signedResponse.ok) throw new Error(signed.error || "Cloudinary is not configured on the publishing server yet.");
         const upload = new FormData();
         upload.append("file", media);
         upload.append("api_key", signed.apiKey);
@@ -59,13 +113,25 @@ export function AdminPublisher() {
       setMessage(`${kind === "text" ? "Text post" : "Post with media"} published. GitHub Pages is rebuilding now.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The post could not be published.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
+  if (authState === "checking") return <p className="public-card" role="status">Checking admin access…</p>;
+
+  if (authState === "anonymous") return <form className="public-card admin-publisher-form" onSubmit={signIn}>
+    <h2>Admin sign in</h2>
+    <p>Use the private owner password to manage Recent Updates.</p>
+    {loginConfigured ? <label>Admin password<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required /></label> : <p>Hosted admin sign-in has not been configured yet.</p>}
+    <button className="public-button" type="submit" disabled={busy || !loginConfigured}>{busy ? "Signing in…" : "Sign in"}</button>
+    <p aria-live="polite" role="status">{loginMessage}</p>
+  </form>;
+
   return <div className="admin-publisher-stack">
-    <section className="public-card"><h2>Cloudinary media storage</h2>
+    <section className="public-card"><div className="admin-publisher-toolbar"><h2>Cloudinary media storage</h2><button className="admin-sign-out" type="button" onClick={signOut}>Sign out</button></div>
       <p>{cloudStatus}</p>
-      <p>The cloud name, API key and API secret are configured in `.env.local` on this computer. The API secret stays on the local server and is never sent to the browser.</p>
+      <p>Cloudinary credentials are held by the publishing server. The API secret is never sent to the browser.</p>
       <p>Media uploads are limited to 10 MB for images and 100 MB for videos on Cloudinary Free.</p>
     </section>
     <form className="public-card admin-publisher-form" onSubmit={publish}>

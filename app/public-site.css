@@ -295,6 +295,9 @@
 .admin-publisher-form input:focus-visible, .admin-publisher-form textarea:focus-visible { outline: 2px solid #f3d48b; outline-offset: 2px; }
 .admin-publisher-form button { justify-self: start; cursor: pointer; }
 .admin-publisher-form button:disabled { opacity: .68; cursor: wait; }
+.admin-publisher-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+.admin-publisher-toolbar h2 { margin: 0; }
+.admin-sign-out { border: 1px solid rgba(255,255,255,.38); border-radius: 999px; padding: 8px 13px; background: rgba(255,255,255,.08); color: #fff3cc; cursor: pointer; }
 .public-film { display: block; width: 100%; border-radius: 15px; background: #0b182d; margin-bottom: 28px; }
 .public-footer { background: #090a0d; color: #d5deea; padding: 48px 0 20px; }
 .footer-grid { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 28px; }

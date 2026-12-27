@@ -3,8 +3,9 @@ import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { getCloudinaryConfiguration, isLocalAdminRequest } from "@/lib/admin-local";
-import type { PublishedUpdate } from "@/data/published-updates";
+import { getCloudinaryConfiguration } from "@/lib/admin-local";
+import { isAdminRequest } from "@/lib/admin-auth";
+import { isPublishedUpdate, type PublishedUpdate } from "@/data/published-updates";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ const executeFile = promisify(execFile);
 let publishing = false;
 
 export async function POST(request: Request) {
-  if (!isLocalAdminRequest(request)) return Response.json({ error: "Open the admin desk on localhost." }, { status: 403 });
+  if (!isAdminRequest(request)) return Response.json({ error: "Sign in to the owner publishing desk." }, { status: 403 });
   if (publishing) return Response.json({ error: "A post is already publishing. Please wait for it to finish." }, { status: 409 });
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 12000) return Response.json({ error: "The post text is too large." }, { status: 413 });
@@ -43,6 +44,13 @@ export async function POST(request: Request) {
       kind,
       ...(media ? { media } : {}),
     };
+
+    if (process.env.NODE_ENV === "production") {
+      publishing = true;
+      const result = await publishToGitHub(post);
+      return Response.json({ published: true, post: { id: post.id, title: post.title }, message: result }, { status: 201 });
+    }
+
     const manifestPath = path.join(process.cwd(), "data", "published-updates.json");
     let existing: PublishedUpdate[];
     try {
@@ -77,4 +85,41 @@ export async function POST(request: Request) {
   } finally {
     publishing = false;
   }
+}
+
+async function publishToGitHub(post: PublishedUpdate): Promise<string> {
+  const token = process.env.GITHUB_CONTENTS_TOKEN?.trim();
+  const repository = process.env.GITHUB_REPOSITORY?.trim() || "Pasupuleti-Mognesh/sree-aditya-jyothishalayam";
+  if (!token) throw new Error("The hosted admin is missing its GitHub contents token.");
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) throw new Error("The hosted admin repository setting is invalid.");
+
+  const fileUrl = `https://api.github.com/repos/${repository}/contents/data/published-updates.json`;
+  const headers = {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${token}`,
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+  const currentResponse = await fetch(`${fileUrl}?ref=main`, { headers, cache: "no-store" });
+  if (!currentResponse.ok) throw new Error("The hosted admin could not read the current published posts from GitHub.");
+  const currentFile = await currentResponse.json() as { sha?: unknown; content?: unknown };
+  if (typeof currentFile.sha !== "string" || typeof currentFile.content !== "string") throw new Error("The GitHub post file response was incomplete.");
+
+  let existingPosts: unknown;
+  try {
+    existingPosts = JSON.parse(Buffer.from(currentFile.content.replace(/\s/g, ""), "base64").toString("utf8"));
+  } catch {
+    throw new Error("The current GitHub post file could not be read safely.");
+  }
+  if (!Array.isArray(existingPosts) || !existingPosts.every(isPublishedUpdate)) throw new Error("The current GitHub post file contains invalid entries.");
+
+  const content = Buffer.from(`${JSON.stringify([post, ...existingPosts], null, 2)}\n`, "utf8").toString("base64");
+  const updateResponse = await fetch(fileUrl, {
+    method: "PUT",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: `Publish website update: ${post.title.replace(/[\r\n]+/g, " ").slice(0, 100)}`, content, sha: currentFile.sha, branch: "main" }),
+    cache: "no-store",
+  });
+  if (updateResponse.status === 409 || updateResponse.status === 422) throw new Error("GitHub changed the post list while this post was being saved. Refresh the page and publish again.");
+  if (!updateResponse.ok) throw new Error("GitHub did not accept the published post.");
+  return "Post saved to GitHub. GitHub Pages is rebuilding.";
 }
