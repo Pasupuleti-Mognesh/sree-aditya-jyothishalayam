@@ -9,3 +9,4 @@ supabase/.temp/
 supabase/.branches/
 .local-content/
 *.tsbuildinfo
+.pages-build/

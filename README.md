@@ -53,3 +53,10 @@ The profile photo can be selected in `/admin`; it stays in the browser and is li
 The gallery includes the supplied achievement photos. In development, open `/recent-updates` to publish a title, description and photo or video. Supported formats are JPEG, PNG, WebP, MP4 and WebM, up to 50 MB. Posts and media are saved under `.local-content/updates` and survive refreshes and server restarts on this computer. Back up that directory to retain local posts.
 
 The editor is a local development tool. Publishing is disabled in production. A public publishing service will need an authenticated owner workflow and durable hosted storage for media and post metadata. Cloudinary offers a free media plan with usage limits, but no cloud account is connected here. Its free plan and current limits are listed at https://cloudinary.com/pricing.
+# GitHub Pages
+
+The `Publish website to GitHub Pages` workflow builds the public pages and publishes them from `main`. In repository Settings → Pages, select GitHub Actions as the source. The static build excludes the local editor, APIs, account and admin pages.
+
+To preview a Pages build locally in PowerShell, run `$env:PAGES_BASE_PATH='/sree-aditya-jyothishalayam'; npm run build:pages`. The exported files are in `.pages-build/out`. Clear the variable afterward with `Remove-Item Env:PAGES_BASE_PATH`.
+
+For a new public update, add the media under `public/updates/` and an entry in `data/published-updates.ts` with its title, description, date, kind and path (for example `/updates/event.jpg`). Commit and push to `main` to publish. The local editor does not publish to GitHub Pages.
