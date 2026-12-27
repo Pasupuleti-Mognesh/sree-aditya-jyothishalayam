@@ -20,6 +20,8 @@ type GitHubPostsSnapshot = {
   posts: PublishedUpdate[];
 };
 
+class GitHubPostsConflictError extends Error {}
+
 async function readLocalPosts(): Promise<PublishedUpdate[]> {
   const manifestPath = path.join(process.cwd(), "data", "published-updates.json");
   try {
@@ -62,14 +64,49 @@ async function readGitHubPosts(): Promise<GitHubPostsSnapshot> {
 
 async function writeGitHubPosts(snapshot: GitHubPostsSnapshot, posts: PublishedUpdate[], message: string): Promise<void> {
   const content = Buffer.from(`${JSON.stringify(posts, null, 2)}\n`, "utf8").toString("base64");
-  const response = await fetch(snapshot.fileUrl, {
-    method: "PUT",
-    headers: { ...snapshot.headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ message, content, sha: snapshot.sha, branch: "main" }),
-    cache: "no-store",
-  });
-  if (response.status === 409 || response.status === 422) throw new Error("GitHub changed the post list while this action was running. Refresh the page and try again.");
-  if (!response.ok) throw new Error("GitHub did not accept the published post list.");
+  let response: Response;
+  try {
+    response = await fetch(snapshot.fileUrl, {
+      method: "PUT",
+      headers: { ...snapshot.headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ message, content, sha: snapshot.sha, branch: "main" }),
+      cache: "no-store",
+    });
+  } catch {
+    throw new Error("The admin server could not reach GitHub to update the post list.");
+  }
+
+  if (response.status === 409) throw new GitHubPostsConflictError("GitHub changed the post list during this update.");
+  if (!response.ok) {
+    if (response.status === 401) throw new Error("GitHub rejected the hosted contents token (401). Replace GITHUB_CONTENTS_TOKEN in Render with a valid token for this repository.");
+    if (response.status === 403) throw new Error("GitHub denied the post-list update (403). The Render GITHUB_CONTENTS_TOKEN needs Contents: Read and write access to this repository.");
+    if (response.status === 404) throw new Error("GitHub could not find the repository or post file (404). Check GITHUB_REPOSITORY and the token's repository access in Render.");
+    throw new Error(`GitHub rejected the post-list update (${response.status}). Check the hosted token and repository permissions.`);
+  }
+}
+
+async function removeGitHubPost(snapshot: GitHubPostsSnapshot, postId: string, title: string): Promise<void> {
+  const message = `Delete website update: ${title}`;
+  const remainingPosts = snapshot.posts.filter(item => item.id !== postId);
+  try {
+    await writeGitHubPosts(snapshot, remainingPosts, message);
+    return;
+  } catch (error) {
+    if (!(error instanceof GitHubPostsConflictError)) throw error;
+  }
+
+  // Another publishing action may have changed the manifest after it was read.
+  // Re-read once and apply the deletion to the newest version so the post is not lost.
+  const latest = await readGitHubPosts();
+  if (!latest.posts.some(item => item.id === postId)) return;
+  try {
+    await writeGitHubPosts(latest, latest.posts.filter(item => item.id !== postId), message);
+  } catch (error) {
+    if (error instanceof GitHubPostsConflictError) {
+      throw new Error("GitHub post data changed again during deletion. Refresh the list and retry; the Cloudinary file is already deleted.");
+    }
+    throw error;
+  }
 }
 
 function cloudinaryAssetFromUrl(media: string, kind: PublishedUpdate["kind"], cloudName: string): { publicId: string; resourceType: "image" | "video" } {
@@ -172,7 +209,7 @@ export async function DELETE(request: Request) {
     const posts = existing.filter(item => item.id !== id);
     const safeTitle = post.title.replace(/[\r\n]+/g, " ").slice(0, 100);
     if (snapshot) {
-      await writeGitHubPosts(snapshot, posts, `Delete website update: ${safeTitle}`);
+      await removeGitHubPost(snapshot, id, safeTitle);
     } else {
       const manifestPath = path.join(process.cwd(), "data", "published-updates.json");
       await writeFile(manifestPath, `${JSON.stringify(posts, null, 2)}\n`, "utf8");
@@ -196,9 +233,10 @@ export async function DELETE(request: Request) {
         : "Post removed, and GitHub Pages is rebuilding.",
     });
   } catch (error) {
+    const cause = error instanceof Error ? error.message : "Could not delete the post.";
     const message = cloudinaryMediaDeleted
-      ? "Cloudinary media was deleted, but GitHub could not remove the post. Refresh and retry deletion; an already-deleted media file is safe to retry."
-      : error instanceof Error ? error.message : "Could not delete the post.";
+      ? `Cloudinary media was deleted, but the post entry remains: ${cause} Retry deletion after resolving the GitHub issue; the already-deleted media is safe to retry.`
+      : cause;
     return Response.json({ error: message }, { status: 502 });
   } finally {
     publishing = false;
