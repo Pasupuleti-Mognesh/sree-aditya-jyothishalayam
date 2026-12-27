@@ -50,7 +50,7 @@ There is no real payment, email, external API, database, login, or hosted server
 The profile photo can be selected in `/admin`; it stays in the browser and is limited to images under 850 KB to reduce local-storage failures. Replace the fictional consultant details with owner-approved information before real use.
 # Recent Updates and owner publishing
 
-The Gallery includes the supplied achievement photos. Recent Updates supports public text, image and video posts. The latest published item also appears in the small top-right sparkle button; the preview closes after six seconds or when the close button is pressed. The homepage includes D.S.N. Murthy’s supplied portrait, and the cursor effect is limited to devices with a fine pointer.
+The Gallery includes the supplied achievement photos. Recent Updates supports public text, image and video posts. The latest published item also appears from the top-right bell button; the preview closes after six seconds or when the close button is pressed. The homepage includes D.S.N. Murthy’s supplied portrait, and the cursor effect is limited to devices with a fine pointer.
 
 The `/admin` page is a **local owner publishing desk**, not a public login. Run the site on the project computer and open the local URL printed by `npm run dev` with `/admin` added (for example, `http://localhost:3102/admin`). Text posts can publish without Cloudinary. For media posts, Cloudinary stores the actual image or video; the post title, text and Cloudinary URL are saved in `data/published-updates.json`.
 
