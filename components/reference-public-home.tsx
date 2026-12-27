@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CelestialSeal } from "@/components/celestial-seal";
 import { GuidanceCallout, SectionHeading, ServiceCards, ZodiacGrid } from "@/components/public-sections";
 import { PublicGallery } from "@/components/public-gallery";
 import { TestimonialSection } from "@/components/testimonial-section";
@@ -26,7 +25,10 @@ export function ReferencePublicHome() {
 
     <section className="public-section" id="about"><div className="public-container about-split">
       <div><p className="public-kicker">About the practice</p><h2>Tradition with a personal perspective</h2><p>At {siteName}, {consultantProfile.name} brings Jyotish and Vastu into conversations about your questions, priorities and the spaces around you.</p><Link className="public-text-link" href="/about">Meet the practice ↗</Link></div>
-      <div className="about-art" aria-hidden="true"><CelestialSeal className="about-seal" transparent /></div>
+      <figure className="about-art home-consultant-art">
+        <div className="about-portrait"><Image src={consultantProfile.portrait || "/dsn-murthy-portrait.webp"} alt={`Portrait of ${consultantProfile.name}`} fill sizes="(max-width: 760px) 72vw, 360px" /></div>
+        <figcaption>{consultantProfile.name}</figcaption>
+      </figure>
     </div></section>
 
     <section className="public-section public-section-alt" id="services"><div className="public-container">

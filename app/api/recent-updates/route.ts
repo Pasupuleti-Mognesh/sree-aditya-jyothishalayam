@@ -1,17 +1,16 @@
 import { listRecentUpdates, saveRecentUpdate } from "@/lib/recent-updates";
+import { isLocalAdminRequest } from "@/lib/admin-local";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  if (!isLocalAdminRequest(request)) return Response.json({ error: "Local draft updates are only available in development on this computer." }, { status: 403 });
   return Response.json(await listRecentUpdates());
 }
 
 export async function POST(request: Request) {
-  const hostname = new URL(request.url).hostname;
-  if (process.env.NODE_ENV !== "development" || !["localhost", "127.0.0.1", "[::1]"].includes(hostname)) {
-    return Response.json({ error: "The local editor is available in development on localhost only." }, { status: 403 });
-  }
+  if (!isLocalAdminRequest(request)) return Response.json({ error: "The local editor is available in development on localhost only." }, { status: 403 });
   try {
     const form = await request.formData();
     const title = form.get("title");

@@ -1,9 +1,13 @@
-// Add photos or videos to public/updates, then add an entry here and publish.
-export const publishedUpdates: {
+import entries from "@/data/published-updates.json";
+
+export type PublishedUpdate = {
   id: string;
   title: string;
   description: string;
   date: string;
-  kind: "image" | "video";
-  media: string;
-}[] = [];
+  createdAt: string;
+  kind: "text" | "image" | "video";
+  media?: string;
+};
+
+export const publishedUpdates: PublishedUpdate[] = entries;

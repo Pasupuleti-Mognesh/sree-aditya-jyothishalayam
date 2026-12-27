@@ -1,8 +1,10 @@
 import { readUpdateMedia } from "@/lib/recent-updates";
+import { isLocalAdminRequest } from "@/lib/admin-local";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request, { params }: { params: Promise<{ filename: string }> }) {
+  if (!isLocalAdminRequest(request)) return new Response(null, { status: 403 });
   const media = await readUpdateMedia((await params).filename);
   if (!media) return new Response(null, { status: 404 });
   const headers = { "Content-Type": media.type, "Accept-Ranges": "bytes" };

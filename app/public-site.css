@@ -67,6 +67,14 @@
 .public-nav a:hover, .public-nav a[aria-current="page"] { color: var(--gold-light); }
 .public-nav .public-nav-contact { background: linear-gradient(135deg, #f2d38c, #d8a446); color: #211b12; padding: 13px 21px; border-radius: 999px; }
 .public-menu-toggle { display: none; border: 1px solid rgba(255,255,255,.42); border-radius: 999px; background: rgba(255,255,255,.08); color: #f4d795; padding: 10px 18px; }
+.recent-post-bubble-wrap { position: relative; z-index: 2; flex: 0 0 auto; }
+.recent-post-bubble-button { position: relative; display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; background: rgba(255,255,255,.12); color: #fff3cc; font-size: 22px; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.recent-post-bubble-dot { position: absolute; top: 2px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #f0c56d; box-shadow: 0 0 9px rgba(240,197,109,.8); }
+.recent-post-popover { position: absolute; top: calc(100% + 12px); right: 0; z-index: 80; width: min(340px, calc(100vw - 34px)); padding: 19px; border: 1px solid rgba(255,255,255,.42); border-radius: 22px; background: rgba(13,19,32,.76); color: #f8f2e7; -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 14px 44px rgba(0,0,0,.18); }
+.recent-post-popover > img, .recent-post-popover > video { display: block; width: 100%; max-height: 170px; object-fit: cover; border-radius: 13px; margin-bottom: 12px; }
+.recent-post-popover h2 { padding: 8px 24px 8px 0; font: 400 27px/1.12 "Instrument Serif", Georgia, serif; color: #fff3dc; }
+.recent-post-popover p:not(.public-kicker) { margin: 5px 0 9px; color: #e3e7ed; font-size: 14px; }
+.recent-post-close { position: absolute; top: 5px; right: 8px; z-index: 1; border: 0; padding: 0 4px; background: transparent; color: white; font-size: 26px; cursor: pointer; }
 .public-hero {
   position: relative;
   isolation: isolate;
@@ -149,6 +157,8 @@
 .hero-portrait, .about-portrait { position: relative; overflow: hidden; border-radius: 50%; border: 3px solid #e7bc68; }
 .hero-portrait { width: 72%; aspect-ratio: 1; box-shadow: 0 0 36px rgba(229,158,57,.38); }
 .about-portrait { width: 60%; aspect-ratio: 1; }
+.home-consultant-art { gap: 14px; }
+.home-consultant-art figcaption { padding: 0 15px 17px; color: #fff0ce; text-align: center; font: 400 clamp(23px, 3vw, 34px)/1.15 "Instrument Serif", Georgia, serif; }
 .hero-portrait img, .about-portrait img { object-fit: cover; }
 .hero-scroll-link { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .19em; color: #f1d695; white-space: nowrap; }
 .hero-scroll-link span { width: 26px; height: 32px; border: 1px solid #d3ae69; border-radius: 20px; display: grid; place-items: center; font-size: 17px; }
@@ -272,6 +282,18 @@
 .update-editor input, .update-editor textarea { width: 100%; border: 1px solid rgba(255,255,255,.38); border-radius: 12px; padding: 10px 12px; background: rgba(5,10,20,.4); color: #fff; font: inherit; }
 .update-editor button { justify-self: start; cursor: pointer; }
 .update-editor button:disabled { opacity: .7; cursor: wait; }
+.admin-page-content { max-width: 900px; }
+.admin-local-note { margin-bottom: 24px; }
+.admin-publisher-stack { display: grid; gap: 22px; }
+.admin-publisher-stack > section { display: grid; gap: 12px; }
+.admin-publisher-stack h2, .admin-publisher-form h2 { font-size: 34px; }
+.admin-publisher-form { display: grid; gap: 16px; }
+.admin-publisher-form label { display: grid; gap: 7px; color: #f3e7cf; font-weight: 600; }
+.admin-publisher-form input, .admin-publisher-form textarea { width: 100%; border: 1px solid rgba(255,255,255,.4); border-radius: 13px; padding: 12px 14px; background: rgba(5,10,20,.42); color: white; font: inherit; }
+.admin-publisher-form input[type="file"] { padding: 10px; }
+.admin-publisher-form input:focus-visible, .admin-publisher-form textarea:focus-visible { outline: 2px solid #f3d48b; outline-offset: 2px; }
+.admin-publisher-form button { justify-self: start; cursor: pointer; }
+.admin-publisher-form button:disabled { opacity: .68; cursor: wait; }
 .public-film { display: block; width: 100%; border-radius: 15px; background: #0b182d; margin-bottom: 28px; }
 .public-footer { background: #090a0d; color: #d5deea; padding: 48px 0 20px; }
 .footer-grid { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 28px; }
@@ -294,10 +316,12 @@
 }
 @media (max-width: 760px) {
   .public-container { width: calc(100% - 36px); }
-  .public-nav-wrap { width: calc(100% - 24px); min-height: 54px; padding: 5px 10px; }
-  .public-brand { font-size: clamp(16px, 3.8vw, 22px); gap: 6px; flex-shrink: 1; min-width: 0; white-space: normal; }
+  .public-nav-wrap { width: calc(100% - 24px); min-height: 54px; padding: 5px 9px; gap: 8px; }
+  .public-brand { font-size: clamp(15px, 3.8vw, 22px); gap: 5px; flex-shrink: 1; min-width: 0; white-space: normal; }
   .public-brand-logo { width: 36px; height: 36px; }
-  .public-menu-toggle { flex-shrink: 0; }
+  .public-menu-toggle { flex-shrink: 0; padding: 8px 12px; }
+  .recent-post-bubble-button { width: 38px; height: 38px; }
+  .recent-post-popover { right: -2px; }
   .public-nav.is-open { flex-direction: column; align-items: stretch; gap: 0; padding: 10px 18px 20px; max-height: calc(100svh - 66px); overflow: auto; }
   .public-nav a { padding: 11px 8px; }
   .public-nav .public-nav-contact { margin-top: 8px; text-align: center; }

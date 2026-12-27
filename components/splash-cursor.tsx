@@ -1,8 +1,21 @@
 "use client";
 
 import SplashCursor from "@/components/SplashCursor";
+import { useEffect, useState } from "react";
 
 export function SiteSplashCursor() {
+  const [hasFinePointer, setHasFinePointer] = useState(false);
+
+  useEffect(() => {
+    const pointer = window.matchMedia("(pointer: fine)");
+    const updatePointer = () => setHasFinePointer(pointer.matches);
+    updatePointer();
+    pointer.addEventListener("change", updatePointer);
+    return () => pointer.removeEventListener("change", updatePointer);
+  }, []);
+
+  if (!hasFinePointer) return null;
+
   return (
     <SplashCursor
       clickSplash

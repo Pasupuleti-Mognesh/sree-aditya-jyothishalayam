@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { siteName } from "@/data/public-content";
+import { RecentPostBubble } from "@/components/recent-post-bubble";
 
 const links = [
   ["/", "Home"], ["/about", "About Us"], ["/services", "Services"],
@@ -25,6 +26,7 @@ export function PublicHeader() {
         {links.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} onClick={() => setOpen(false)}>{label}</Link>)}
         <Link className="public-nav-contact" href="/contact" aria-current={path === "/contact" ? "page" : undefined} onClick={() => setOpen(false)}>Contact</Link>
       </nav>
+      <RecentPostBubble />
     </div>
   </header>;
 }

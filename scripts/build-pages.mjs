@@ -28,7 +28,7 @@ function prefixAssets(directory) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name);
     if (entry.isDirectory()) prefixAssets(file);
-    else if (/\.(tsx?|css)$/.test(entry.name) && entry.name !== "published-updates.ts" && basePath) {
+    else if (/\.(tsx?|css)$/.test(entry.name) && basePath) {
       const original = readFileSync(file, "utf8");
       const updated = original.replace(/(["'])(\/[\w./-]+\.(?:webp|png|jpe?g|svg|mp4|webm))\1/g, (_, quote, asset) => `${quote}${basePath}${asset}${quote}`);
       if (updated !== original) writeFileSync(file, updated);
