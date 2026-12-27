@@ -1,8 +1,18 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type AdminSessionResponse = { authenticated?: boolean; loginConfigured?: boolean; error?: string };
+type AdminPost = { id: string; title: string; description: string; date: string; createdAt: string; kind: "text" | "image" | "video"; media?: string };
+
+function isAdminPost(value: unknown): value is AdminPost {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const post = value as Record<string, unknown>;
+  return typeof post.id === "string" && typeof post.title === "string" && typeof post.description === "string" &&
+    typeof post.date === "string" && typeof post.createdAt === "string" &&
+    (post.kind === "text" || post.kind === "image" || post.kind === "video") &&
+    (post.media === undefined || typeof post.media === "string");
+}
 
 export function AdminPublisher() {
   const [authState, setAuthState] = useState<"checking" | "anonymous" | "authenticated">("checking");
@@ -11,7 +21,24 @@ export function AdminPublisher() {
   const [loginMessage, setLoginMessage] = useState("");
   const [cloudStatus, setCloudStatus] = useState("Checking Cloudinary server settings…");
   const [message, setMessage] = useState("");
+  const [posts, setPosts] = useState<AdminPost[]>([]);
+  const [postListMessage, setPostListMessage] = useState("Loading published posts…");
+  const [deletingId, setDeletingId] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const loadPosts = useCallback(async () => {
+    try {
+      const response = await fetch("/api/admin/publish", { cache: "no-store" });
+      const result = await response.json() as { posts?: unknown; error?: string };
+      if (!response.ok || !Array.isArray(result.posts) || !result.posts.every(isAdminPost)) {
+        throw new Error(result.error || "Could not load the published posts.");
+      }
+      setPosts(result.posts);
+      setPostListMessage("");
+    } catch (error) {
+      setPostListMessage(error instanceof Error ? error.message : "Could not load the published posts.");
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -20,6 +47,7 @@ export function AdminPublisher() {
       if (cancelled) return;
       setLoginConfigured(Boolean(result.loginConfigured));
       setAuthState(result.authenticated ? "authenticated" : "anonymous");
+      if (result.authenticated) void loadPosts();
     }).catch(() => {
       if (!cancelled) {
         setAuthState("anonymous");
@@ -27,7 +55,7 @@ export function AdminPublisher() {
       }
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [loadPosts]);
 
   useEffect(() => {
     if (authState !== "authenticated") return;
@@ -55,6 +83,7 @@ export function AdminPublisher() {
       if (!response.ok) throw new Error(result.error || "Could not sign in.");
       setPassword("");
       setAuthState("authenticated");
+      void loadPosts();
     } catch (error) {
       setLoginMessage(error instanceof Error ? error.message : "Could not sign in.");
     } finally {
@@ -110,11 +139,35 @@ export function AdminPublisher() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "The post could not be published.");
       form.reset();
+      await loadPosts();
       setMessage(`${kind === "text" ? "Text post" : "Post with media"} published. GitHub Pages is rebuilding now.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The post could not be published.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function deletePost(post: AdminPost) {
+    const confirmed = window.confirm(`Delete “${post.title}” from the public website? If it has Cloudinary media, that original file will also be permanently deleted.`);
+    if (!confirmed) return;
+
+    setDeletingId(post.id);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/publish", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: post.id }),
+      });
+      const result = await response.json() as { error?: string; message?: string };
+      if (!response.ok) throw new Error(result.error || "The post could not be deleted.");
+      await loadPosts();
+      setMessage(result.message || "Post deleted.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The post could not be deleted.");
+    } finally {
+      setDeletingId("");
     }
   }
 
@@ -143,5 +196,14 @@ export function AdminPublisher() {
       <button className="public-button" type="submit" disabled={busy}>{busy ? "Publishing…" : "Publish to website"}</button>
       <p aria-live="polite" role="status">{message}</p>
     </form>
+    <section className="public-card admin-post-manager">
+      <div className="admin-publisher-toolbar"><h2>Manage published posts</h2><button className="admin-sign-out" type="button" disabled={Boolean(deletingId)} onClick={() => void loadPosts()}>Refresh</button></div>
+      <p>Deleting a photo or video also permanently deletes its original from Cloudinary. CDN copies can take a few minutes to clear.</p>
+      {posts.length === 0 ? <p aria-live="polite" role="status">{postListMessage || "No published posts yet."}</p> : <div className="admin-post-list">{posts.map(post => <article className="admin-post-row" key={post.id}>
+        <div><div className="admin-post-meta"><span>{post.kind === "image" ? "Photo" : post.kind === "video" ? "Video" : "Text"}</span><time dateTime={post.createdAt}>{post.date}</time></div><h3>{post.title}</h3>{post.description && <p>{post.description}</p>}{post.media && <a href={post.media} rel="noreferrer" target="_blank">Open {post.kind === "video" ? "video" : "photo"} ↗</a>}</div>
+        <button className="admin-delete-post" type="button" disabled={Boolean(deletingId)} onClick={() => void deletePost(post)}>{deletingId === post.id ? "Deleting…" : "Delete post"}</button>
+      </article>)}</div>}
+      {posts.length > 0 && postListMessage && <p aria-live="polite" role="status">{postListMessage}</p>}
+    </section>
   </div>;
 }
