@@ -1,0 +1,225 @@
+.reference-home {
+  position: relative;
+  background: #0c0905;
+}
+
+.reference-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+}
+
+.reference-header .nav-shell.glass {
+  min-height: 72px;
+  background: rgba(8, 7, 5, .96);
+}
+
+.reference-home .hero-scroll-stage {
+  --scene-height: 100svh;
+  height: 142svh;
+}
+
+.reference-home .hero-shell {
+  height: 100svh;
+  background: #0c0905;
+}
+
+.reference-home .hero-shell::before { display: none; }
+
+.reference-artboard {
+  --wheel-diameter: 27vw;
+  --wheel-x: 50.52%;
+  --wheel-y: 30.27%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.reference-artboard::before {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  pointer-events: none;
+}
+
+.reference-artboard::before {
+  content: "";
+  background-image: url("/reference-celestial-scene.jpg");
+  z-index: 0;
+}
+
+.reference-wheel {
+  position: absolute;
+  z-index: 1;
+  left: 50.52%;
+  top: 30.27%;
+  width: 27%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) translateY(calc((1 - var(--scene-progress, 0)) * 85svh));
+  opacity: var(--wheel-opacity, 0);
+  pointer-events: none;
+}
+
+.reference-wheel-spin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scaleY(var(--scene-stretch, 1));
+}
+
+.reference-wheel-spin::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url("/reference-zodiac-wheel.webp") center / 100% 100% no-repeat;
+  animation: reference-wheel-turn 160s linear infinite;
+}
+
+@keyframes reference-wheel-turn {
+  to { transform: rotate(360deg); }
+}
+
+.reference-live-type {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: var(--wheel-opacity, 0);
+  pointer-events: none;
+  clip-path: ellipse(calc(var(--wheel-diameter) / 2) calc(var(--wheel-diameter) / 2 * var(--scene-stretch, 1))
+    at var(--wheel-x) calc(var(--wheel-y) + (1 - var(--scene-progress, 0)) * 85svh));
+  color: #ffe2a1;
+  text-align: center;
+  font-family: Georgia, serif;
+  text-shadow: 0 2px 3px #281402, 0 0 9px #281402;
+  -webkit-text-stroke: .7px #49280e;
+}
+
+.reference-live-type > span { position: absolute; left: 0; width: 100%; }
+.reference-live-title, .reference-live-subtitle { text-transform: uppercase; line-height: 1; }
+.reference-live-title { top: 25.5%; font-size: 6.2vw; letter-spacing: .035em; }
+.reference-live-divider { top: 34.5%; font-size: 1.5vw; }
+.reference-live-subtitle { top: 37.5%; font-size: 4.4vw; letter-spacing: .12em; }
+.reference-live-tagline { top: 45.3%; font-size: 1.3vw; }
+.reference-live-type .reference-live-cta {
+  top: 50.8%;
+  left: 43.4%;
+  width: 13.2%;
+  height: 4.7%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c18d42;
+  border-radius: 4px;
+  background: #201409;
+  font-size: .9vw;
+  text-transform: uppercase;
+}
+
+.reference-hit {
+  position: absolute;
+  z-index: 3;
+  border-radius: 4px;
+}
+
+.reference-hit:focus-visible {
+  outline: 2px solid #ffe2a1;
+  outline-offset: 3px;
+  background: rgba(10, 7, 3, .15);
+}
+
+.reference-explore { left: 43.4%; top: 50.8%; width: 14%; height: 5%; }
+.reference-scroll { left: 47%; top: 56%; width: 7%; height: 10%; }
+.reference-astrology { left: 4%; top: 91.5%; width: 11%; height: 5%; }
+.reference-vastu { left: 82%; top: 91.5%; width: 12%; height: 5%; }
+
+.home-section {
+  position: relative;
+  scroll-margin-top: 72px;
+  border-top: 1px solid var(--gold-line);
+  background: radial-gradient(ellipse at 50% 0%, #30210e, #100c07 55%, #090705);
+}
+
+.home-section .page-intro h2 {
+  margin: 12px 0;
+  color: var(--gold-bright);
+  font: 400 clamp(36px, 5vw, 56px)/1.05 "Instrument Serif", Georgia, serif;
+}
+
+.home-section .page-intro > p:not(.eyebrow, .demo-note) {
+  color: var(--soft-white);
+  line-height: 1.7;
+}
+
+.home-section-action { text-align: center; margin: 28px 0 0; }
+.home-section-action a { padding: 12px 22px; }
+.home-section .editorial-body h3 { color: var(--gold-bright); font: 400 30px/1.2 "Instrument Serif", Georgia, serif; }
+
+html:has(.reference-home) { scroll-behavior: smooth; }
+.reference-home #home { scroll-margin-top: 0; }
+
+@media (min-width: 901px) and (max-width: 1120px) {
+  .reference-header .desktop-navigation { display: flex; gap: 12px; }
+  .reference-header .mobile-menu { display: none; }
+  .reference-header .brand-link { font-size: 21px; }
+  .reference-header .brand-mark { width: 35px; height: 35px; }
+  .reference-header .nav-shell.glass { gap: 12px; padding-inline: 18px; }
+  .reference-header .nav-link { font-size: 11px; }
+}
+
+@media (max-width: 900px) {
+  .reference-header .desktop-navigation { display: none; }
+  .reference-header .mobile-menu { display: inline-flex; }
+  .home-section { scroll-margin-top: 64px; }
+}
+
+@media (max-width: 600px) {
+  .reference-artboard {
+    --wheel-diameter: 54.7vw;
+    --wheel-x: 50.13%;
+    --wheel-y: 41.6%;
+    --scene-stretch: 1;
+  }
+  .reference-home .hero-shell {
+    background: linear-gradient(rgba(9, 7, 4, .56), rgba(9, 7, 4, .72));
+  }
+  .reference-artboard {
+    inset: auto 0 auto;
+    top: 50%;
+    width: 100%;
+    aspect-ratio: 750 / 565;
+    transform: translateY(-50%);
+  }
+  .reference-artboard::before {
+    background-image: url("/reference-celestial-mobile.webp");
+    mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent),
+      linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
+    mask-composite: intersect;
+  }
+  .reference-live-title { top: 32.4%; font-size: 12.6vw; }
+  .reference-live-divider { top: 48.7%; font-size: 3vw; }
+  .reference-live-subtitle { top: 54.3%; font-size: 9vw; }
+  .reference-live-tagline { top: 67.1%; font-size: 2.7vw; }
+  .reference-live-type .reference-live-cta { top: 77.3%; left: 34%; width: 32%; height: 9%; font-size: 2.2vw; }
+  .reference-wheel {
+    left: 50.13%;
+    top: 41.6%;
+    width: 54.7%;
+  }
+  .reference-explore { left: 34%; top: 77%; width: 32%; height: 10%; }
+  .reference-scroll { left: 44%; top: 88%; width: 12%; height: 12%; }
+  .reference-astrology, .reference-vastu { display: none; }
+}
+
+@media (max-width: 600px) {
+  .reference-header .nav-shell.glass { min-height: 62px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.reference-home) { scroll-behavior: auto; }
+  .reference-wheel-spin::before { animation: none; }
+}
