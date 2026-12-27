@@ -3,9 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { isPublishedUpdate, publishedUpdates, type PublishedUpdate } from "@/data/published-updates";
-
-const publishedUpdatesUrl = "https://raw.githubusercontent.com/Pasupuleti-Mognesh/sree-aditya-jyothishalayam/main/data/published-updates.json";
+import { publishedUpdates, type PublishedUpdate } from "@/data/published-updates";
+import { fetchPublicUpdates } from "@/lib/public-updates-client";
 
 export function RecentPostBubble() {
   const [latest, setLatest] = useState<PublishedUpdate | null>(publishedUpdates[0] ?? null);
@@ -14,15 +13,11 @@ export function RecentPostBubble() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
 
     async function refreshLatestPost() {
       try {
-        const url = new URL(publishedUpdatesUrl);
-        url.searchParams.set("_", Date.now().toString());
-        const response = await fetch(url, { cache: "no-store" });
-        if (!response.ok) throw new Error("Could not read recent updates.");
-        const entries: unknown = await response.json();
-        if (!Array.isArray(entries) || !entries.every(isPublishedUpdate)) throw new Error("Recent updates are invalid.");
+        const entries = await fetchPublicUpdates(controller.signal);
         if (!active) return;
 
         const next = entries[0] ?? null;
@@ -38,6 +33,7 @@ export function RecentPostBubble() {
     const interval = window.setInterval(() => void refreshLatestPost(), 30_000);
     return () => {
       active = false;
+      controller.abort();
       window.clearInterval(interval);
     };
   }, []);
